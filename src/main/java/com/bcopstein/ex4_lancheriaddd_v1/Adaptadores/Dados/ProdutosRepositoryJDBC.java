@@ -63,7 +63,12 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
                 return new Produto(produtoId, descricao, receita, preco);
             }
         );
-        return produtos.isEmpty() ? null : produtos.getFirst();        
+        return produtos.isEmpty() ? null : produtos.getFirst();
     }
-    
+
+    @Override
+    public void marcaIndisponivel(long id) {
+        jdbcTemplate.update("UPDATE produtos SET disponivel = false WHERE id = ?", id);
+    }
+
 }

@@ -12,7 +12,8 @@ import java.util.Optional;
 public class PoliticaDescontoRepositoryJDBC implements PoliticaDescontoRepository {
     private static final List<PoliticaDesconto> politicas = new ArrayList<>(List.of(
             new PoliticaDesconto("DESC01", "Desconto Padrão (7% para >3 pedidos em 20 dias)", 0.07, true),
-            new PoliticaDesconto("DESC02", "Sem Desconto", 0.0, false)));
+            new PoliticaDesconto("DESC02", "Sem Desconto", 0.0, false),
+            new PoliticaDesconto("PromocaoVerao", "Promocao de Verao (10% para todos)", 0.10, false)));
 
     @Override
     public List<PoliticaDesconto> findAll() {

@@ -16,6 +16,8 @@ public class Pedido {
     }
     private long id;
     private Cliente cliente;
+    private String enderecoEntrega;
+    private LocalDateTime dataHoraCriacao;
     private LocalDateTime dataHoraPagamento;
     private List<ItemPedido> itens;
     private Status status;
@@ -37,43 +39,48 @@ public class Pedido {
         this.valorCobrado = valorCobrado;
     }
 
-    public long getId() {
-        return id;
+    // UC6: construtor para um pedido novo, ainda nao submetido
+    public Pedido(Cliente cliente, String enderecoEntrega, List<ItemPedido> itens) {
+        if (itens == null || itens.isEmpty())
+            throw new IllegalArgumentException("Pedido sem itens");
+        this.cliente = cliente;
+        this.enderecoEntrega = enderecoEntrega;
+        this.itens = itens;
+        this.status = Status.NOVO;
+        this.dataHoraCriacao = LocalDateTime.now();
     }
 
-    public Cliente getCliente() {
-        return cliente;
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
+
+    public Cliente getCliente() { return cliente; }
+
+    public String getEnderecoEntrega() { return enderecoEntrega; }
+
+    public LocalDateTime getDataHoraCriacao() { return dataHoraCriacao; }
+
+    public LocalDateTime getDataHoraPagamento() { return dataHoraPagamento; }
+
+    public List<ItemPedido> getItens() { return itens; }
+
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
+
+    public double getValor() { return valor; }
+    public double getImpostos() { return impostos; }
+    public double getDesconto() { return desconto; }
+    public double getValorCobrado() { return valorCobrado; }
+
+    // UC6: registra os valores calculados (em centavos)
+    public void defineValores(double valor, double desconto, double impostos, double valorCobrado) {
+        this.valor = valor;
+        this.desconto = desconto;
+        this.impostos = impostos;
+        this.valorCobrado = valorCobrado;
     }
 
-    public LocalDateTime getDataHoraPagamento() {
-        return dataHoraPagamento;
-    }
-
-    public List<ItemPedido> getItens() {
-        return itens;
-    }
-
-    public Status getStatus() {
-        return status;
-    }
-
-    public void setStatus(Status status){
-        this.status = status;
-    }
-
-    public double getValor() {
-        return valor;
-    }
-
-    public double getImpostos() {
-        return impostos;
-    }
-
-    public double getDesconto() {
-        return desconto;
-    }
-
-    public double getValorCobrado() {
-        return valorCobrado;
+    @Override
+    public String toString() {
+        return "Pedido [id=" + id + ", status=" + status + ", valorCobrado=" + valorCobrado + "]";
     }
 }
