@@ -1,5 +1,7 @@
 package com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados;
 
+import java.util.HashMap;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -7,33 +9,28 @@ import org.springframework.stereotype.Repository;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.EstoqueRepository;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @Repository
 public class EstoqueRepositoryJDBC implements EstoqueRepository {
     private JdbcTemplate jdbcTemplate;
 
-    @Autowired 
-    public EstoqueRepositoryJDBC (JdbcTemplate jdbcTemplate){
+    @Autowired
+    public EstoqueRepositoryJDBC(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @Override 
-    public Map<Long,Integer> recuperaEstoque(){
+    @Override
+    public Map<Long, Integer> recuperaEstoque() {
         Map<Long, Integer> estoque = new HashMap<>();
-
-        String sql = "SELECT quantidade, ingrediente_id FROM itensEstoque WHERE corrente = true"; 
-        this.jdbcTemplate.query(sql, rs -> {
-                                long idIngrediente = rs.getLong("idIngredientes");
-                                int quantidade = rs.getInt("quantidade");
-                                estoque.put(idIngrediente , quantidade);         
-    });  
-    this.jdbcTemplate.
+        String sql = "SELECT ingrediente_id, quantidade FROM itensEstoque";
+        jdbcTemplate.query(sql, rs -> {
+            estoque.merge(rs.getLong("ingrediente_id"), rs.getInt("quantidade"), Integer::sum);
+        });
         return estoque;
-       
-        // Map<Long, Integer> ingredientes =    
-
     }
-    
+
+    @Override
+    public void baixaEstoque(Map<Long, Integer> consumo) {
+        String sql = "UPDATE itensEstoque SET quantidade = quantidade - ? WHERE ingrediente_id = ?";
+        consumo.forEach((ingredienteId, qtd) -> jdbcTemplate.update(sql, qtd, ingredienteId));
+    }
 }

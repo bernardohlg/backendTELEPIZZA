@@ -24,3 +24,6 @@ application:
   name: ex4-lancheriaddd-v1
 server:
   port: 8080
+# UC6: lei de imposto usada (troque com a variavel de ambiente IMPOSTO_LEI)
+imposto:
+  lei: ${IMPOSTO_LEI:LEI-10001}

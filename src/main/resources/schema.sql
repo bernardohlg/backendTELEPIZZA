@@ -37,7 +37,8 @@ create table if not exists receita_ingrediente (
 create table if not exists produtos (
   id bigint primary key,
   descricao varchar(255) not null,
-  preco bigint
+  preco bigint,
+  disponivel boolean not null default true
 );
 
 -- Tabela de relacionamento entre Produto e Receita
@@ -62,5 +63,29 @@ create table if not exists cardapio_produto (
   produto_id bigint not null,
   primary key (cardapio_id,produto_id),
   foreign key (cardapio_id) references cardapios(id),
+  foreign key (produto_id) references produtos(id)
+);
+
+-- UC6: Tabela de Pedidos
+create table if not exists pedidos (
+  id bigint auto_increment primary key,
+  cliente_cpf varchar(15) not null,
+  endereco_entrega varchar(255),
+  data_hora_criacao timestamp not null,
+  status varchar(20) not null,
+  valor double,
+  desconto double,
+  impostos double,
+  valor_cobrado double,
+  foreign key (cliente_cpf) references clientes(cpf)
+);
+
+-- UC6: Itens de cada pedido
+create table if not exists itens_pedido (
+  pedido_id bigint not null,
+  produto_id bigint not null,
+  quantidade int not null,
+  primary key (pedido_id, produto_id),
+  foreign key (pedido_id) references pedidos(id),
   foreign key (produto_id) references produtos(id)
 );
