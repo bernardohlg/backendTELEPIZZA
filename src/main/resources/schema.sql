@@ -2,8 +2,9 @@ create table if not exists clientes(
   cpf varchar(15) not null primary key,
   nome varchar(100) not null,
   celular varchar(20) not null,
-  endereco varchar(255) not null,
-  email varchar(255) not null
+  endereco varchar(255),
+  email varchar(255) not null unique,
+  senha varchar(100)
 );
 
 create table if not exists ingredientes (
