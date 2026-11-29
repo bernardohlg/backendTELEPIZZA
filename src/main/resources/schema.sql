@@ -72,6 +72,7 @@ create table if not exists pedidos (
   cliente_cpf varchar(15) not null,
   endereco_entrega varchar(255),
   data_hora_criacao timestamp not null,
+  data_hora_pagamento timestamp,
   status varchar(20) not null,
   valor double,
   desconto double,

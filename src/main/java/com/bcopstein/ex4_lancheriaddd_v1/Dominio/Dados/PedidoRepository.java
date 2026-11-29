@@ -10,4 +10,10 @@ public interface PedidoRepository {
 
     // Quantos pedidos o cliente fez a partir de uma data (usado no desconto de fidelidade)
     int quantidadePedidosDesde(String cpfCliente, LocalDateTime desde);
+
+    // UC7/UC8: recupera um pedido pelo numero (null se nao existir)
+    Pedido recuperaPorId(long id);
+
+    // UC8 (e futuramente UC9): grava o novo status do pedido
+    void atualizaStatus(long id, Pedido.Status status);
 }

@@ -8,4 +8,7 @@ public interface EstoqueRepository {
 
     // chave = id do ingrediente, valor = quantidade a retirar do estoque
     void baixaEstoque(Map<Long, Integer> consumo);
+
+    // UC8: devolve ao estoque os ingredientes reservados por um pedido cancelado
+    void devolveEstoque(Map<Long, Integer> consumo);
 }
