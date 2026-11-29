@@ -42,4 +42,9 @@ public class EstoqueService {
     public void baixaEstoque(List<ItemPedido> itens) {
         estoqueRepository.baixaEstoque(calculaConsumo(itens));
     }
+
+    // UC8: pedido cancelado -> os ingredientes reservados voltam para o estoque
+    public void devolveEstoque(List<ItemPedido> itens) {
+        estoqueRepository.devolveEstoque(calculaConsumo(itens));
+    }
 }

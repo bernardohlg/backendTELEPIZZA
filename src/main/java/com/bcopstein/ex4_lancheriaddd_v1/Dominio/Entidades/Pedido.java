@@ -12,7 +12,8 @@ public class Pedido {
         PREPARACAO,
         PRONTO,
         TRANSPORTE,
-        ENTREGUE
+        ENTREGUE,
+        CANCELADO   // UC8: cancelado pelo cliente (so se estava APROVADO)
     }
     private long id;
     private Cliente cliente;
@@ -50,6 +51,23 @@ public class Pedido {
         this.dataHoraCriacao = LocalDateTime.now();
     }
 
+    // UC7/UC8: construtor usado pelo repositorio para remontar um pedido salvo no banco
+    public Pedido(long id, Cliente cliente, String enderecoEntrega, LocalDateTime dataHoraCriacao,
+            LocalDateTime dataHoraPagamento, List<ItemPedido> itens, Pedido.Status status,
+            double valor, double desconto, double impostos, double valorCobrado) {
+        this.id = id;
+        this.cliente = cliente;
+        this.enderecoEntrega = enderecoEntrega;
+        this.dataHoraCriacao = dataHoraCriacao;
+        this.dataHoraPagamento = dataHoraPagamento;
+        this.itens = itens;
+        this.status = status;
+        this.valor = valor;
+        this.desconto = desconto;
+        this.impostos = impostos;
+        this.valorCobrado = valorCobrado;
+    }
+
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
 
@@ -77,6 +95,17 @@ public class Pedido {
         this.desconto = desconto;
         this.impostos = impostos;
         this.valorCobrado = valorCobrado;
+    }
+
+    // UC8: regra de negocio - so pode cancelar pedido APROVADO e ainda nao pago
+    public boolean podeSerCancelado() {
+        return status == Status.APROVADO;
+    }
+
+    public void cancelar() {
+        if (!podeSerCancelado())
+            throw new IllegalStateException("Pedido " + id + " esta " + status + " e nao pode mais ser cancelado");
+        this.status = Status.CANCELADO;
     }
 
     @Override

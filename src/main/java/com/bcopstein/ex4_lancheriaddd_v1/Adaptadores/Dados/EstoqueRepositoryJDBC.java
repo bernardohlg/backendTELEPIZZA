@@ -33,4 +33,10 @@ public class EstoqueRepositoryJDBC implements EstoqueRepository {
         String sql = "UPDATE itensEstoque SET quantidade = quantidade - ? WHERE ingrediente_id = ?";
         consumo.forEach((ingredienteId, qtd) -> jdbcTemplate.update(sql, qtd, ingredienteId));
     }
+
+    @Override
+    public void devolveEstoque(Map<Long, Integer> consumo) {
+        String sql = "UPDATE itensEstoque SET quantidade = quantidade + ? WHERE ingrediente_id = ?";
+        consumo.forEach((ingredienteId, qtd) -> jdbcTemplate.update(sql, qtd, ingredienteId));
+    }
 }

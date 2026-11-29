@@ -61,4 +61,18 @@ public class PedidoService {
         double valorFinal = valorItens - desconto + imposto;
         pedido.defineValores(valorItens, desconto, imposto, valorFinal);
     }
+
+    // UC7: recupera o pedido (null se nao existir)
+    public Pedido recuperaPedido(long id) {
+        return pedidoRepository.recuperaPorId(id);
+    }
+
+    // UC8: cancela um pedido APROVADO (ainda nao pago) e devolve os ingredientes ao estoque.
+    // Lanca IllegalStateException se o pedido ja estiver em outro status.
+    public Pedido cancelaPedido(Pedido pedido) {
+        pedido.cancelar();
+        pedidoRepository.atualizaStatus(pedido.getId(), pedido.getStatus());
+        estoqueService.devolveEstoque(pedido.getItens());
+        return pedido;
+    }
 }

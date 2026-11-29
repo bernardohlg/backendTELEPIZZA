@@ -4,22 +4,31 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ClientesRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.PedidoRepository;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ProdutosRepository;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Cliente;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.ItemPedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 
 @Repository
 public class PedidoRepositoryJDBC implements PedidoRepository {
     private final JdbcTemplate jdbcTemplate;
+    private final ClientesRepository clientesRepository;
+    private final ProdutosRepository produtosRepository;
 
-    public PedidoRepositoryJDBC(JdbcTemplate jdbcTemplate) {
+    public PedidoRepositoryJDBC(JdbcTemplate jdbcTemplate, ClientesRepository clientesRepository,
+            ProdutosRepository produtosRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clientesRepository = clientesRepository;
+        this.produtosRepository = produtosRepository;
     }
 
     @Override
@@ -51,8 +60,46 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     @Override
     public int quantidadePedidosDesde(String cpfCliente, LocalDateTime desde) {
         Integer qtd = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",
+                "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ? "
+                + "AND status <> 'CANCELADO'",
                 Integer.class, cpfCliente, Timestamp.valueOf(desde));
         return qtd == null ? 0 : qtd;
+    }
+
+    @Override
+    public Pedido recuperaPorId(long id) {
+        String sql = "SELECT id, cliente_cpf, endereco_entrega, data_hora_criacao, data_hora_pagamento, status, "
+                + "valor, desconto, impostos, valor_cobrado FROM pedidos WHERE id = ?";
+        List<Pedido> pedidos = jdbcTemplate.query(sql, (rs, rowNum) -> {
+            Cliente cliente = clientesRepository.recuperaPorCpf(rs.getString("cliente_cpf"));
+            Timestamp pagamento = rs.getTimestamp("data_hora_pagamento");
+            return new Pedido(
+                    rs.getLong("id"),
+                    cliente,
+                    rs.getString("endereco_entrega"),
+                    rs.getTimestamp("data_hora_criacao").toLocalDateTime(),
+                    pagamento == null ? null : pagamento.toLocalDateTime(),
+                    recuperaItens(rs.getLong("id")),
+                    Pedido.Status.valueOf(rs.getString("status")),
+                    rs.getDouble("valor"),
+                    rs.getDouble("desconto"),
+                    rs.getDouble("impostos"),
+                    rs.getDouble("valor_cobrado"));
+        }, id);
+        return pedidos.isEmpty() ? null : pedidos.getFirst();
+    }
+
+    private List<ItemPedido> recuperaItens(long pedidoId) {
+        return jdbcTemplate.query(
+                "SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = ?",
+                (rs, rowNum) -> new ItemPedido(
+                        produtosRepository.recuperaProdutoPorid(rs.getLong("produto_id")),
+                        rs.getInt("quantidade")),
+                pedidoId);
+    }
+
+    @Override
+    public void atualizaStatus(long id, Pedido.Status status) {
+        jdbcTemplate.update("UPDATE pedidos SET status = ? WHERE id = ?", status.name(), id);
     }
 }
