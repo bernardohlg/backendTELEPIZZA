@@ -1,6 +1,7 @@
 package com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Pedido {
@@ -26,6 +27,8 @@ public class Pedido {
     private double impostos;
     private double desconto;
     private double valorCobrado;
+    // UC9: historico das mudancas de estado (estado + data/hora)
+    private final List<MudancaStatus> historico = new ArrayList<>();
 
     public Pedido(long id, Cliente cliente, LocalDateTime dataHoraPagamento, List<ItemPedido> itens,
             Pedido.Status status, double valor, double impostos, double desconto, double valorCobrado) {
@@ -106,6 +109,41 @@ public class Pedido {
         if (!podeSerCancelado())
             throw new IllegalStateException("Pedido " + id + " esta " + status + " e nao pode mais ser cancelado");
         this.status = Status.CANCELADO;
+    }
+
+    // UC9: regra de negocio - so pode pagar pedido APROVADO (nao pago e nao cancelado)
+    public boolean podeSerPago() {
+        return status == Status.APROVADO;
+    }
+
+    public void pagar(LocalDateTime dataHora) {
+        if (!podeSerPago())
+            throw new IllegalStateException("Pedido " + id + " esta " + status + " e nao pode ser pago");
+        this.dataHoraPagamento = dataHora;
+        mudaStatus(Status.PAGO, dataHora);
+    }
+
+    // UC9: muda o estado e registra a mudanca no historico do pedido
+    public synchronized void mudaStatus(Status novoStatus, LocalDateTime dataHora) {
+        this.status = novoStatus;
+        this.historico.add(new MudancaStatus(novoStatus, dataHora));
+    }
+
+    public synchronized List<MudancaStatus> getHistorico() { return List.copyOf(historico); }
+
+    // usado pelo repositorio para remontar o historico salvo no banco
+    public synchronized void defineHistorico(List<MudancaStatus> mudancas) {
+        historico.clear();
+        historico.addAll(mudancas);
+    }
+
+    // UC10: data/hora em que o pedido entrou num estado (null se nunca entrou)
+    public synchronized LocalDateTime dataHoraDoStatus(Status s) {
+        LocalDateTime resultado = null;
+        for (MudancaStatus m : historico) {
+            if (m.status() == s) resultado = m.dataHora();
+        }
+        return resultado;
     }
 
     @Override

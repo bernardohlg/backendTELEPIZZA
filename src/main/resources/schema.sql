@@ -91,3 +91,13 @@ create table if not exists itens_pedido (
   foreign key (pedido_id) references pedidos(id),
   foreign key (produto_id) references produtos(id)
 );
+
+-- UC9: historico das mudancas de estado de cada pedido (estado + data/hora)
+-- UC10: a data de entrega e a data/hora da mudanca para ENTREGUE
+create table if not exists pedido_status_historico (
+  id bigint auto_increment primary key,
+  pedido_id bigint not null,
+  status varchar(20) not null,
+  data_hora timestamp not null,
+  foreign key (pedido_id) references pedidos(id)
+);
