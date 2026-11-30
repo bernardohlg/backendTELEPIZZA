@@ -1,5 +1,6 @@
 package com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -74,5 +75,21 @@ public class PedidoService {
         pedidoRepository.atualizaStatus(pedido.getId(), pedido.getStatus());
         estoqueService.devolveEstoque(pedido.getItens());
         return pedido;
+    }
+
+    // UC10: pedidos entregues entre duas datas (inclusive). Se cpfCliente for informado,
+    // so os pedidos daquele cliente. Lanca IllegalArgumentException se inicio > fim.
+    public List<Pedido> pedidosEntreguesEntre(LocalDate inicio, LocalDate fim, String cpfCliente) {
+        if (inicio == null || fim == null)
+            throw new IllegalArgumentException("Informe a data inicial e a data final");
+        if (inicio.isAfter(fim))
+            throw new IllegalArgumentException("Data inicial " + inicio + " e posterior a data final " + fim);
+        List<Pedido> entregues = pedidoRepository.recuperaEntreguesEntre(
+                inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay());
+        if (cpfCliente == null || cpfCliente.isBlank())
+            return entregues;
+        return entregues.stream()
+                .filter(p -> p.getCliente() != null && cpfCliente.equals(p.getCliente().getCpf()))
+                .toList();
     }
 }

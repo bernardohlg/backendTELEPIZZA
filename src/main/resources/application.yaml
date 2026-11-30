@@ -27,3 +27,10 @@ server:
 # UC6: lei de imposto usada (troque com a variavel de ambiente IMPOSTO_LEI)
 imposto:
   lei: ${IMPOSTO_LEI:LEI-10001}
+# UC9: tempos (em milissegundos) da cozinha e da entrega simuladas
+cozinha:
+  tempo-preparo-ms: 5000
+  intervalo-entre-pedidos-ms: 1000
+entrega:
+  tempo-atribuicao-ms: 2000
+  tempo-transporte-ms: 5000

@@ -10,12 +10,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ClientesRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.PedidoRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ProdutosRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Cliente;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.ItemPedido;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.MudancaStatus;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 
 @Repository
@@ -73,7 +75,7 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
         List<Pedido> pedidos = jdbcTemplate.query(sql, (rs, rowNum) -> {
             Cliente cliente = clientesRepository.recuperaPorCpf(rs.getString("cliente_cpf"));
             Timestamp pagamento = rs.getTimestamp("data_hora_pagamento");
-            return new Pedido(
+            Pedido pedido = new Pedido(
                     rs.getLong("id"),
                     cliente,
                     rs.getString("endereco_entrega"),
@@ -85,6 +87,8 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
                     rs.getDouble("desconto"),
                     rs.getDouble("impostos"),
                     rs.getDouble("valor_cobrado"));
+            pedido.defineHistorico(recuperaHistorico(pedido.getId()));
+            return pedido;
         }, id);
         return pedidos.isEmpty() ? null : pedidos.getFirst();
     }
@@ -101,5 +105,41 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     @Override
     public void atualizaStatus(long id, Pedido.Status status) {
         jdbcTemplate.update("UPDATE pedidos SET status = ? WHERE id = ?", status.name(), id);
+    }
+
+    // UC9: status atual + linha no historico (estado + data/hora)
+    @Override
+    @Transactional
+    public void registraMudancaStatus(long id, Pedido.Status status, LocalDateTime dataHora) {
+        atualizaStatus(id, status);
+        jdbcTemplate.update("INSERT INTO pedido_status_historico (pedido_id, status, data_hora) VALUES (?, ?, ?)",
+                id, status.name(), Timestamp.valueOf(dataHora));
+    }
+
+    @Override
+    @Transactional
+    public void registraPagamento(long id, LocalDateTime dataHora) {
+        jdbcTemplate.update("UPDATE pedidos SET data_hora_pagamento = ? WHERE id = ?", Timestamp.valueOf(dataHora), id);
+        registraMudancaStatus(id, Pedido.Status.PAGO, dataHora);
+    }
+
+    // UC10: pedidos cuja mudanca para ENTREGUE ocorreu no intervalo [inicio, fim)
+    @Override
+    public List<Pedido> recuperaEntreguesEntre(LocalDateTime inicio, LocalDateTime fim) {
+        List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT h.pedido_id FROM pedido_status_historico h "
+                + "WHERE h.status = 'ENTREGUE' AND h.data_hora >= ? AND h.data_hora < ? "
+                + "ORDER BY h.data_hora, h.pedido_id",
+                Long.class, Timestamp.valueOf(inicio), Timestamp.valueOf(fim));
+        return ids.stream().map(this::recuperaPorId).toList();
+    }
+
+    private List<MudancaStatus> recuperaHistorico(long pedidoId) {
+        return jdbcTemplate.query(
+                "SELECT status, data_hora FROM pedido_status_historico WHERE pedido_id = ? ORDER BY data_hora, id",
+                (rs, rowNum) -> new MudancaStatus(
+                        Pedido.Status.valueOf(rs.getString("status")),
+                        rs.getTimestamp("data_hora").toLocalDateTime()),
+                pedidoId);
     }
 }
